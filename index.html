@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>十米OKR智能绩效评审Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --accent: #06b6d4;
+            --accent2: #a855f7;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --bg-dark: #0f0f1a;
+            --bg-card: #16162a;
+            --bg-card2: #1e1e35;
+            --border: rgba(99, 102, 241, 0.2);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+        /* ===== BACKGROUND GRID ===== */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 80px 24px;
+            overflow: hidden;
+        }
+
+        .hero-glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+        }
+
+        .hero-glow-1 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99,102,241,0.25) 0%, transparent 70%);
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .hero-glow-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(168,85,247,0.2) 0%, transparent 70%);
+            bottom: 0;
+            right: 10%;
+        }
+
+        .hero-glow-3 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%);
+            bottom: 100px;
+            left: 5%;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 860px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(99,102,241,0.12);
+            border: 1px solid rgba(99,102,241,0.3);
+            border-radius: 100px;
+            padding: 6px 18px;
+            font-size: 0.82em;
+            color: var(--primary-light);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 28px;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--primary-light);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.2em, 5vw, 3.8em);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #f1f5f9 0%, var(--primary-light) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-desc {
+            font-size: 1.15em;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 48px;
+        }
+
+        /* ===== STATS ROW ===== */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .stat-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 32px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            min-width: 120px;
+        }
+
+        .stat-pill:hover {
+            border-color: rgba(99,102,241,0.5);
+            background: rgba(99,102,241,0.08);
+            transform: translateY(-4px);
+        }
+
+        .stat-pill .val {
+            font-size: 2em;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+        }
+
+        .stat-pill .lbl {
+            font-size: 0.82em;
+            color: var(--text-muted);
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+
+        /* ===== SCROLL INDICATOR ===== */
+        .scroll-hint {
+            position: absolute;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.8em;
+            animation: bounce 2s infinite;
+        }
+
+        .scroll-hint::after {
+            content: '';
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(to bottom, var(--text-muted), transparent);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(6px); }
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+        }
+
+        /* ===== SECTION ===== */
+        .section {
+            margin-bottom: 80px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .section-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .icon-purple { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        .icon-cyan   { background: linear-gradient(135deg, #0891b2, #06b6d4); }
+        .icon-green  { background: linear-gradient(135deg, #059669, #10b981); }
+        .icon-amber  { background: linear-gradient(135deg, #d97706, #f59e0b); }
+        .icon-pink   { background: linear-gradient(135deg, #be185d, #ec4899); }
+
+        .section-title-text h2 {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .section-title-text p {
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ===== DIVIDER ===== */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+            margin-bottom: 80px;
+        }
+
+        /* ===== PHASE LABEL ===== */
+        .phase-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78em;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--primary-light);
+            margin-bottom: 20px;
+        }
+
+        .phase-label::before {
+            content: '';
+            display: block;
+            width: 20px;
+            height: 2px;
+            background: var(--primary-light);
+            border-radius: 2px;
+        }
+
+        /* ===== FLOW STEPS ===== */
+        .flow-container {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            margin-bottom: 28px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .flow-step-new {
+            flex: 1;
+            min-width: 180px;
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 20px;
+            transition: all 0.3s;
+        }
+
+        .flow-step-new:not(:last-child) {
+            margin-right: 12px;
+        }
+
+        .flow-step-new:hover {
+            border-color: rgba(99,102,241,0.5);
+            background: var(--bg-card2);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 40px rgba(99,102,241,0.15);
+        }
+
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary-dark), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9em;
+            color: white;
+            margin-bottom: 14px;
+        }
+
+        .flow-step-new h4 {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .flow-step-new p {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .flow-connector {
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+            color: var(--text-muted);
+            font-size: 1.2em;
+            flex-shrink: 0;
+            margin-top: -4px;
+        }
+
+        /* ===== CALLOUT ===== */
+        .callout {
+            background: rgba(99,102,241,0.06);
+            border: 1px solid rgba(99,102,241,0.2);
+            border-left: 3px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-top: 8px;
+        }
+
+        .callout-title {
+            font-size: 0.88em;
+            font-weight: 600;
+            color: var(--primary-light);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .callout p {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            line-height: 1.65;
+        }
+
+        /* ===== MODULE GRID ===== */
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .module-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .module-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .module-card:hover {
+            border-color: rgba(99,102,241,0.4);
+            background: var(--bg-card2);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .module-card:hover::before {
+            opacity: 1;
+        }
+
+        .module-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78em;
+            font-weight: 600;
+            color: var(--primary-light);
+            background: rgba(99,102,241,0.1);
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 6px;
+            padding: 3px 10px;
+            margin-bottom: 12px;
+        }
+
+        .module-card h5 {
+            font-size: 1.05em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .module-card p {
+            font-size: 0.88em;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* ===== FEATURE GRID ===== */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .feature-card {
+            display: flex;
+            gap: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: rgba(99,102,241,0.4);
+            background: var(--bg-card2);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+        }
+
+        .feature-icon-wrap {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .fi-green  { background: linear-gradient(135deg, rgba(5,150,105,0.3), rgba(16,185,129,0.15)); border: 1px solid rgba(16,185,129,0.25); }
+        .fi-blue   { background: linear-gradient(135deg, rgba(8,145,178,0.3), rgba(6,182,212,0.15)); border: 1px solid rgba(6,182,212,0.25); }
+        .fi-purple { background: linear-gradient(135deg, rgba(79,70,229,0.3), rgba(124,58,237,0.15)); border: 1px solid rgba(124,58,237,0.25); }
+        .fi-amber  { background: linear-gradient(135deg, rgba(217,119,6,0.3), rgba(245,158,11,0.15)); border: 1px solid rgba(245,158,11,0.25); }
+        .fi-red    { background: linear-gradient(135deg, rgba(185,28,28,0.3), rgba(239,68,68,0.15)); border: 1px solid rgba(239,68,68,0.25); }
+        .fi-cyan   { background: linear-gradient(135deg, rgba(8,145,178,0.3), rgba(6,182,212,0.15)); border: 1px solid rgba(6,182,212,0.25); }
+
+        .feature-text h5 {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .feature-text p {
+            font-size: 0.87em;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* ===== ROADMAP ===== */
+        .roadmap-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .roadmap-card {
+            display: flex;
+            gap: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s;
+            align-items: flex-start;
+        }
+
+        .roadmap-card:hover {
+            border-color: rgba(99,102,241,0.4);
+            background: var(--bg-card2);
+        }
+
+        .roadmap-badge {
+            flex-shrink: 0;
+            text-align: center;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 0.82em;
+            font-weight: 700;
+            line-height: 1.4;
+            min-width: 80px;
+        }
+
+        .badge-short { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(5,150,105,0.1)); border: 1px solid rgba(16,185,129,0.3); color: #34d399; }
+        .badge-mid   { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.1)); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; }
+        .badge-long  { background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(124,58,237,0.1)); border: 1px solid rgba(99,102,241,0.3); color: var(--primary-light); }
+
+        .roadmap-body h4 {
+            font-size: 1.05em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .roadmap-body ul {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .roadmap-body li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .roadmap-body li::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            flex-shrink: 0;
+            margin-top: 7px;
+        }
+
+        /* ===== TECH CARDS ===== */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        .tech-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s;
+        }
+
+        .tech-card:hover {
+            border-color: rgba(99,102,241,0.4);
+            background: var(--bg-card2);
+        }
+
+        .tech-card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .tech-card-title span {
+            font-size: 1.2em;
+        }
+
+        .tech-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .tech-item:last-child { border-bottom: none; }
+
+        .tech-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot-purple { background: var(--primary-light); }
+        .dot-cyan   { background: var(--accent); }
+        .dot-green  { background: var(--success); }
+        .dot-amber  { background: var(--warning); }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--border);
+            padding: 40px 24px;
+            text-align: center;
+        }
+
+        .footer-inner {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .footer-logo {
+            font-size: 1.1em;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .footer p {
+            font-size: 0.85em;
+            color: var(--text-muted);
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeInUp 0.6s ease both;
+        }
+
+        .fade-in-delay-1 { animation-delay: 0.1s; }
+        .fade-in-delay-2 { animation-delay: 0.2s; }
+        .fade-in-delay-3 { animation-delay: 0.3s; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .flow-container {
+                flex-direction: column;
+            }
+            .flow-step-new:not(:last-child) {
+                margin-right: 0;
+                margin-bottom: 12px;
+            }
+            .flow-connector { display: none; }
+            .roadmap-card { flex-direction: column; }
+            .roadmap-badge { align-self: flex-start; }
+            .stats-row { gap: 10px; }
+            .stat-pill { padding: 16px 20px; min-width: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero">
+        <div class="hero-glow hero-glow-1"></div>
+        <div class="hero-glow hero-glow-2"></div>
+        <div class="hero-glow hero-glow-3"></div>
+
+        <div class="hero-content">
+            <div class="hero-badge fade-in">AI-Powered Performance Review</div>
+
+            <h1 class="fade-in fade-in-delay-1">
+                十米 OKR<br>智能绩效评审 Agent
+            </h1>
+
+            <p class="hero-desc fade-in fade-in-delay-2">
+                基于多模态大模型 + 飞书 API 的全自动员工绩效评估方案，<br>
+                从数据采集到报告推送，全流程零人工干预
+            </p>
+
+            <div class="stats-row fade-in fade-in-delay-3">
+                <div class="stat-pill">
+                    <span class="val">20+</span>
+                    <span class="lbl">评估员工数</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="val">3</span>
+                    <span class="lbl">数据维度</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="val">100%</span>
+                    <span class="lbl">自动化程度</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="val">5 min</span>
+                    <span class="lbl">报告生成耗时</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="scroll-hint">向下滚动</div>
+    </section>
+
+    <!-- ===== MAIN ===== -->
+    <main class="main">
+
+        <!-- SOP -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-icon icon-purple">⚙️</div>
+                <div class="section-title-text">
+                    <h2>标准操作流程（SOP）</h2>
+                    <p>两阶段自动化评估管线，从原始数据到结构化报告</p>
+                </div>
+            </div>
+
+            <div class="phase-label">Phase A — 数据采集与初步评估</div>
+
+            <div class="flow-container">
+                <div class="flow-step-new">
+                    <div class="step-num">1</div>
+                    <h4>数据收集</h4>
+                    <p>采集 OKR、产品数据、代码提交记录、日常工作记录</p>
+                </div>
+                <div class="flow-connector">→</div>
+                <div class="flow-step-new">
+                    <div class="step-num">2</div>
+                    <h4>OKR 评估</h4>
+                    <p>AI 防伪分析比对，发现数据异常与不一致项</p>
+                </div>
+                <div class="flow-connector">→</div>
+                <div class="flow-step-new">
+                    <div class="step-num">3</div>
+                    <h4>生成问题</h4>
+                    <p>基于差异生成针对性述职提问，按岗位定制</p>
+                </div>
+            </div>
+
+            <div class="callout">
+                <div class="callout-title">📌 关键功能说明</div>
+                <p>系统自动抓取员工代码提交记录、产品业务数据，通过 AI 对比 OKR 自评与客观数据，发现潜在问题点（如提交数量与 OKR 描述不符、数据时间差等），并生成客观的述职提问。</p>
+            </div>
+
+            <div class="phase-label" style="margin-top: 40px;">Phase B — 视频分析与最终报告</div>
+
+            <div class="flow-container">
+                <div class="flow-step-new">
+                    <div class="step-num">4</div>
+                    <h4>视频分析</h4>
+                    <p>分析述职答辩视频内容，验证技术细节真实性</p>
+                </div>
+                <div class="flow-connector">→</div>
+                <div class="flow-step-new">
+                    <div class="step-num">5</div>
+                    <h4>综合评分</h4>
+                    <p>汇总客观数据、OKR、视频答辩三维度得分</p>
+                </div>
+                <div class="flow-connector">→</div>
+                <div class="flow-step-new">
+                    <div class="step-num">6</div>
+                    <h4>推送报告</h4>
+                    <p>生成报告卡片，自动推送到飞书指定群组</p>
+                </div>
+            </div>
+
+            <div class="callout">
+                <div class="callout-title">📌 关键功能说明</div>
+                <p>视频分析采用压缩处理（480p）以优化 API 调用成本。系统通过分析员工对技术问题的回答逻辑、问题解决思路、架构演进描述等，评估述职真实性。最终报告严格避免隐私敏感词汇，聚焦建设性建议。</p>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 核心模块 -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-icon icon-cyan">🔧</div>
+                <div class="section-title-text">
+                    <h2>核心模块架构</h2>
+                    <p>六大功能模块协同运作，覆盖评估全链路</p>
+                </div>
+            </div>
+
+            <div class="module-grid">
+                <div class="module-card">
+                    <div class="module-tag">📥 采集层</div>
+                    <h5>Data Collector</h5>
+                    <p>多数据源采集：OKR 表格、产品业务数据、代码提交记录（Git）、飞书沟通数据</p>
+                </div>
+                <div class="module-card">
+                    <div class="module-tag">📐 评估层</div>
+                    <h5>OKR Evaluator</h5>
+                    <p>基于大模型的 OKR 自评与客观数据防伪比对，分析目标完成度与真实性</p>
+                </div>
+                <div class="module-card">
+                    <div class="module-tag">❓ 问题层</div>
+                    <h5>Question Generator</h5>
+                    <p>根据岗位角色生成针对性的述职答辩问题，涵盖研发、美术、产品等不同职能</p>
+                </div>
+                <div class="module-card">
+                    <div class="module-tag">🎥 视频层</div>
+                    <h5>Video Analyzer</h5>
+                    <p>视频上传分析：验证技术细节、核心挑战描述、架构演进逻辑，评估述职真实性</p>
+                </div>
+                <div class="module-card">
+                    <div class="module-tag">📝 合成层</div>
+                    <h5>Synthesizer</h5>
+                    <p>综合评分合成：客观数据 (30%) + OKR (40%) + 视频答辩 (30%)，生成结构化 Markdown 报告</p>
+                </div>
+                <div class="module-card">
+                    <div class="module-tag">📨 推送层</div>
+                    <h5>Feishu Client</h5>
+                    <p>飞书卡片推送：交互式卡片 + V2 主题色，自动推送到指定群组</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 核心优势 -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-icon icon-green">✨</div>
+                <div class="section-title-text">
+                    <h2>系统核心优势</h2>
+                    <p>六大差异化能力，让绩效评审更客观、更高效</p>
+                </div>
+            </div>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-green">🛡️</div>
+                    <div class="feature-text">
+                        <h5>防伪评估</h5>
+                        <p>通过客观数据交叉验证 OKR 自评真实性，发现夸大或虚假表述</p>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-blue">🎯</div>
+                    <div class="feature-text">
+                        <h5>因人而异</h5>
+                        <p>根据岗位角色（研发 / 美术 / 产品）生成定制化提问，评估标准差异化</p>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-purple">💬</div>
+                    <div class="feature-text">
+                        <h5>视频真伪验证</h5>
+                        <p>通过技术细节追问验证述职真实性，避免背诵答案式答辩</p>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-amber">🔒</div>
+                    <div class="feature-text">
+                        <h5>合规安全</h5>
+                        <p>严格避免敏感词汇，输出聚焦建设性建议，符合公司 HR 政策</p>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-red">⚡</div>
+                    <div class="feature-text">
+                        <h5>高效自动化</h5>
+                        <p>全流程自动化处理，HR 仅需运行脚本，大幅降低人工工作量</p>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap fi-cyan">📱</div>
+                    <div class="feature-text">
+                        <h5>飞书深度集成</h5>
+                        <p>通过飞书机器人自动推送报告，支持卡片交互查看</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 未来规划 -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-icon icon-amber">🚀</div>
+                <div class="section-title-text">
+                    <h2>未来优化方向</h2>
+                    <p>三阶段迭代路线图，持续提升系统能力</p>
+                </div>
+            </div>
+
+            <div class="roadmap-list">
+                <div class="roadmap-card">
+                    <div class="roadmap-badge badge-short">短期<br>1–3 周</div>
+                    <div class="roadmap-body">
+                        <h4>功能增强</h4>
+                        <ul>
+                            <li>支持多维度评分权重自定义配置</li>
+                            <li>增加匿名述职模式，保护员工隐私</li>
+                            <li>支持批量员工一键评估</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="roadmap-card">
+                    <div class="roadmap-badge badge-mid">中期<br>3–6 周</div>
+                    <div class="roadmap-body">
+                        <h4>数据源扩展</h4>
+                        <ul>
+                            <li>接入项目管理工具（Jira / Trello）数据</li>
+                            <li>集成 CI/CD 构建成功率、部署频率</li>
+                            <li>接入工时统计系统数据</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="roadmap-card">
+                    <div class="roadmap-badge badge-long">长期<br>6–12 周</div>
+                    <div class="roadmap-body">
+                        <h4>智能化升级</h4>
+                        <ul>
+                            <li>建立员工能力画像，辅助人才发展规划</li>
+                            <li>构建绩效预测模型，识别高潜力员工</li>
+                            <li>支持跨季度绩效趋势分析</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- 技术架构 -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-icon icon-pink">💡</div>
+                <div class="section-title-text">
+                    <h2>技术架构</h2>
+                    <p>轻量可靠的技术选型，支持私有化部署</p>
+                </div>
+            </div>
+
+            <div class="tech-grid">
+                <div class="tech-card">
+                    <div class="tech-card-title"><span>🛠️</span> 技术栈</div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-purple"></div>
+                        大语言模型：Google Gemini API
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-cyan"></div>
+                        消息平台：飞书开放 API
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-green"></div>
+                        开发语言：Python 3.8+
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-amber"></div>
+                        视频处理：FFmpeg
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-purple"></div>
+                        数据存储：JSON 文件 + 飞书表格
+                    </div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-card-title"><span>🔐</span> 安全合规</div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-green"></div>
+                        所有数据本地处理，不涉及第三方存储
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-cyan"></div>
+                        飞书 API 调用采用 OAuth 2.0 认证
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-amber"></div>
+                        报告内容自动过滤敏感词汇
+                    </div>
+                    <div class="tech-item">
+                        <div class="tech-dot dot-purple"></div>
+                        支持私有化部署
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-logo">十米科技 · 智能绩效评审系统</div>
+            <p>© 2026 ShiMi Technology · All Rights Reserved</p>
+            <p style="margin-top: 6px;">如有问题请联系技术团队</p>
+        </div>
+    </footer>
+
+</body>
+</html>
